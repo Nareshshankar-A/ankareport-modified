@@ -1,0 +1,6 @@
+.anka-report-container {
+  background-color: var(--report-container-color-background);
+  flex: 1;
+  overflow: auto;
+  position: relative;
+}

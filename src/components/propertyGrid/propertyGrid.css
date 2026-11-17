@@ -1,0 +1,5 @@
+.anka-property-grid {
+  border: 1px solid var(--property-grid-color-border);
+  font-size: var(--property-grid-font-size);
+  background-color: var(--property-grid-color-background);
+}
