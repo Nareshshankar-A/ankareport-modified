@@ -5,7 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>AnkaReport Dev Server</title>
+    <title>AnkaReport Designer</title>
 
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="stylesheet" href="ankareport.css" />
@@ -18,208 +18,207 @@
     <script src="data.js"></script>
   </head>
   <body>
-    <div class="container">
-      <div class="panel">
-        <div class="panel-header">
-          <span style="flex: 1">Layout</span>
+    <div class="app-container">
+      <!-- Top Toolbar -->
+      <div class="top-toolbar">
+        <div class="toolbar-group">
           <input
-            id="load-layout-from-designer"
+            id="btn-import"
             type="button"
-            value="Load From Designer"
-            onclick="loadLayoutFromDesigner()"
+            value="Import Layout File"
+            onclick="document.getElementById('file-import').click()"
           />
           <input
-            id="switch-layout"
+            id="file-import"
+            type="file"
+            accept=".json"
+            style="display: none"
+            onchange="importLayoutFile(event)"
+          />
+          <input
+            id="btn-show-report"
             type="button"
-            value="Show"
-            onclick="switchLayout()"
+            value="Show Report"
+            onclick="switchToReport()"
+          />
+          <input
+            id="btn-back-designer"
+            type="button"
+            value="Back to Designer"
+            onclick="switchToDesigner()"
+            style="display: none"
           />
         </div>
-        <div class="panel-body">
-          <div id="layout-editor"></div>
+        <div class="toolbar-group">
+          <span id="view-status" style="font-weight: bold">Designer View</span>
         </div>
       </div>
 
-      <div class="content">
+      <!-- Center: Designer Canvas (full size, includes built-in tools, data source, elements, properties) -->
+      <div class="center-canvas">
         <div id="designer"></div>
+      </div>
 
-        <div>
+      <!-- Report View (hidden by default) -->
+      <div id="report-view" class="report-view" style="display: none">
+        <div class="report-toolbar">
           <input
-            id="export-to-pdf-button"
+            id="btn-export-pdf"
             type="button"
             value="Export To Pdf"
             onclick="exportToPdf()"
           />
           <input
-            id="export-to-xlsx-button"
+            id="btn-export-xlsx"
             type="button"
             value="Export To Xlsx"
             onclick="exportToXlsx()"
           />
         </div>
-
         <div id="report"></div>
-      </div>
-
-      <div id="data-source-panel" class="panel">
-        <div class="panel-header">Data Source</div>
-        <div class="panel-body">
-          <div id="data-source-editor"></div>
-        </div>
-      </div>
-
-      <div id="data-panel" class="panel">
-        <div class="panel-header">Data</div>
-        <div class="panel-body">
-          <div id="data-editor"></div>
-        </div>
       </div>
     </div>
 
     <script>
-      console.log("AnkaReport Version: " + AnkaReport.version);
-      document.title = `AnkaReport ${AnkaReport.version}-dev`;
-
-      var page = 1;
+      var page = "designer";
       var designer = null;
-      let ignoreEditorChange = false;
+      var renderer = null;
 
       const designerDiv = document.getElementById("designer");
-      const rendererDiv = document.getElementById("report");
+      const reportDiv = document.getElementById("report");
 
-      const loadLayoutFromDesignerButton = document.getElementById(
-        "load-layout-from-designer",
-      );
-      const switchLayoutButton = document.getElementById("switch-layout");
-      const dataSourcePanel = document.getElementById("data-source-panel");
-      const dataPanel = document.getElementById("data-panel");
-      const exportToPdfButton = document.getElementById("export-to-pdf-button");
-      const exportToXlsxButton = document.getElementById("export-to-xlsx-button");
+      // Initialize designer with built-in tools, data source, elements, properties sidebar
+      function initDesigner() {
+        designerDiv.innerHTML = "";
 
-      const layoutEditor = ace.edit("layout-editor");
-      layoutEditor.session.setMode("ace/mode/json");
-      layoutEditor.setValue(JSON.stringify(layout, null, 2), 1);
+        // Use imported layout if available (from import), otherwise use default layout
+        const effectiveLayout = window.lastLayout || layout;
 
-      const dataSourceEditor = ace.edit("data-source-editor");
-      dataSourceEditor.session.setMode("ace/mode/json");
-      dataSourceEditor.setValue(JSON.stringify(dataSource, null, 2), 1);
+        designer = AnkaReport.designer({
+          element: designerDiv,
+          dataSource: dataSource,
+          layout: effectiveLayout,
+          onSaveButtonClick: (layoutJson) => {
+            const blob = new Blob([JSON.stringify(layoutJson, null, 2)], {
+              type: "application/json",
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "anka-report-design.json";
+            a.click();
+            URL.revokeObjectURL(url);
+          },
+        });
 
-      const dataEditor = ace.edit("data-editor");
-      dataEditor.session.setMode("ace/mode/json");
-      dataEditor.setValue(JSON.stringify(data, null, 2), 1);
+        // Store last layout internally for report rendering
+        designer.addEventListener("change", () => {
+          try {
+            window.lastLayout = designer.toJSON();
+          } catch {}
+        });
+      }
 
-      const refreshDesigner = () => {
+      // Initialize report renderer
+      function initReport() {
+        reportDiv.innerHTML = "";
+
         try {
-          const layout = JSON.parse(layoutEditor.getValue());
-          const dataSource = JSON.parse(dataSourceEditor.getValue());
-
-          designerDiv.innerHTML = "";
-
-          designer = AnkaReport.designer({
-            element: designerDiv,
-            dataSource,
-            layout,
-            onSaveButtonClick: (layout) => {
-              const blob = new Blob([JSON.stringify(layout, null, 2)], {
-                type: "application/json",
-              });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = "anka-report-design.json";
-              a.click();
-              URL.revokeObjectURL(url);
-            },
-          });
-
-          designer.addEventListener("change", () => {
-            try {
-              ignoreEditorChange = true;
-              const layoutJson = designer.toJSON();
-              layoutEditor.setValue(JSON.stringify(layoutJson, null, 2), 1);
-              ignoreEditorChange = false;
-            } catch {}
-          });
-        } catch {}
-      };
-
-      let renderer = null;
-
-      const refreshReport = () => {
-        try {
-          const layout = JSON.parse(layoutEditor.getValue());
-          const data = JSON.parse(dataEditor.getValue());
-
-          rendererDiv.innerHTML = "";
+          const layoutJson = window.lastLayout || layout;
+          const dataJson = data;
 
           renderer = AnkaReport.render({
-            element: rendererDiv,
-            layout,
-            data,
+            element: reportDiv,
+            layout: layoutJson,
+            data: dataJson,
           });
-        } catch {}
-      };
-
-      layoutEditor.on("change", () => {
-        if (ignoreEditorChange) return;
-        refreshDesigner();
-        refreshReport();
-      });
-      dataSourceEditor.on("change", () => refreshDesigner());
-      dataEditor.on("change", () => refreshReport());
-
-      refreshDesigner();
-      refreshReport();
-
-      const exportToPdf = () => {
-        renderer.exportToPdf("report.pdf");
-      };
-
-      const exportToXlsx = () => {
-        renderer.exportToXlsx("report.xlsx");
-      };
-
-      const showDesigner = () => {
-        page = 0;
-        switchLayoutButton.value = "Show Report";
-        designerDiv.style.display = null;
-        rendererDiv.style.display = "none";
-        loadLayoutFromDesignerButton.style.display = null;
-        exportToPdfButton.style.display = "none";
-        exportToXlsxButton.style.display = "none";
-        dataSourcePanel.style.display = null;
-        dataPanel.style.display = "none";
-      };
-
-      const showReport = () => {
-        page = 1;
-        switchLayoutButton.value = "Show Designer";
-        designerDiv.style.display = "none";
-        rendererDiv.style.display = null;
-        loadLayoutFromDesignerButton.style.display = "none";
-        exportToPdfButton.style.display = null;
-        exportToXlsxButton.style.display = null;
-        dataSourcePanel.style.display = "none";
-        dataPanel.style.display = null;
-      };
-
-      showDesigner();
-
-      const switchLayout = () => {
-        switch (page) {
-          case 0:
-            showReport();
-            break;
-          case 1:
-            showDesigner();
-            break;
+        } catch (e) {
+          console.error("Report render error:", e);
+          alert("Report render error: " + e.message);
         }
-      };
+      }
 
-      const loadLayoutFromDesigner = () => {
-        const layout = designer.toJSON();
-        layoutEditor.setValue(JSON.stringify(layout, null, 2), 1);
-      };
+      // Switch views
+      function switchToDesigner() {
+        page = "designer";
+        document.getElementById("report-view").style.display = "none";
+        document.querySelector(".center-canvas").style.display = "flex";
+        document.getElementById("btn-show-report").style.display = "inline-block";
+        document.getElementById("btn-back-designer").style.display = "none";
+        document.getElementById("view-status").textContent = "Designer View";
+      }
+
+      function switchToReport() {
+        page = "report";
+        document.querySelector(".center-canvas").style.display = "none";
+        document.getElementById("report-view").style.display = "flex";
+        document.getElementById("btn-show-report").style.display = "none";
+        document.getElementById("btn-back-designer").style.display = "inline-block";
+        document.getElementById("view-status").textContent = "Report View";
+        initReport();
+      }
+
+      // Import layout file
+      function importLayoutFile(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const layoutJson = JSON.parse(e.target.result);
+
+            if (
+              !layoutJson.headerSection ||
+              !layoutJson.contentSection ||
+              !layoutJson.footerSection
+            ) {
+              alert(
+                "Invalid layout file: missing headerSection, contentSection, or footerSection"
+              );
+              return;
+            }
+
+            window.lastLayout = layoutJson;
+            initDesigner();
+            alert("Layout imported successfully!");
+          } catch (err) {
+            alert("Failed to import layout: " + err.message);
+          }
+        };
+        reader.readAsText(file);
+        event.target.value = "";
+      }
+
+      // Save design (download JSON)
+      function saveDesign() {
+        if (!designer) return;
+        const layoutJson = designer.toJSON();
+        const blob = new Blob([JSON.stringify(layoutJson, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "anka-report-design.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      // Export PDF
+      function exportToPdf() {
+        if (!renderer) return;
+        renderer.exportToPdf("report.pdf");
+      }
+
+      // Export XLSX
+      function exportToXlsx() {
+        if (!renderer) return;
+        renderer.exportToXlsx("report.xlsx");
+      }
+
+      // Initialize on load
+      initDesigner();
     </script>
   </body>
 </html>

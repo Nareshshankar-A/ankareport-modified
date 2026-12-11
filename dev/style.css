@@ -7,45 +7,60 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
+  overflow: hidden;
 }
 
-.container {
+.app-container {
   display: flex;
-  height: 100%;
+  flex-direction: column;
+  height: 100vh;
   background-color: #eeeeee;
 }
 
-.panel {
-  width: 25vw;
-  max-width: 400px;
-  height: 100%;
+/* Top Toolbar */
+.top-toolbar {
   display: flex;
-  flex-direction: column;
-  border: 1px solid #cccccc;
-}
-
-.panel > .panel-header {
-  border-bottom: 1px solid #cccccc;
-  padding: 10px;
-  display: flex;
-}
-
-.panel > .panel-body {
-  flex: 1;
-}
-
-.content {
-  padding: 6px;
-  overflow: scroll;
-  display: flex;
-  flex-direction: column;
+  justify-content: space-between;
   align-items: center;
-  flex: 1;
+  padding: 8px 12px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #cccccc;
+  flex-shrink: 0;
+  z-index: 100;
 }
 
-.content > #designer, .content > #report {
-  background-color: white;
-  border: 1px solid #cccccc;
+.toolbar-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.top-toolbar input[type="button"] {
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid #999999;
+  background-color: #f0f0f0;
+  border-radius: 3px;
+}
+
+.top-toolbar input[type="button"]:hover {
+  background-color: #e0e0e0;
+}
+
+#view-status {
+  font-size: 13px;
+  color: #333;
+  margin-left: 16px;
+}
+
+/* Center Canvas - full size designer */
+.center-canvas {
+  flex: 1;
+  min-width: 0;
+  background-color: #ffffff;
+  display: flex;
+  overflow: hidden;
 }
 
 #designer {
@@ -53,18 +68,32 @@ body {
   height: 100%;
 }
 
-#export-to-pdf-button {
-  margin-bottom: 10px;
+/* Report View */
+.report-view {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: #ffffff;
 }
 
-#layout-editor {
-  height: 100%;
+.report-toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  background-color: #f0f0f0;
+  border-bottom: 1px solid #cccccc;
+  flex-shrink: 0;
 }
 
-#data-source-editor {
-  height: 100%;
+#report {
+  flex: 1;
+  overflow: auto;
+  background-color: #ffffff;
 }
 
+/* Hide ACE editor elements (no longer used) */
+#layout-editor,
+#data-source-editor,
 #data-editor {
-  height: 100%;
+  display: none !important;
 }

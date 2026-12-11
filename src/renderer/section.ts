@@ -37,19 +37,28 @@ export default class Section {
       if (!layout.type || layout.type === "text") {
         const item = new TextReportItem({ parentStyles: defaultStylesList });
         item.loadLayout(layout);
+
+        // If a binding is defined, take the value from the data (backend SP result).
+        // If no binding, or binding exists but no matching data, keep the static
+        // caption text already loaded from the layout (e.g. "Date:").
         if (layout.binding) {
-          let bindedData = this.data ? this.data[layout.binding] : "NULL";
+          const bindedData = this.data ? this.data[layout.binding] : undefined;
 
-          if (layout.format) {
-            if (typeof bindedData === "number") {
-              bindedData = formatNumber(bindedData, layout.format);
-            } else if (new Date(bindedData).toString() !== "Invalid Date") {
-              bindedData = formatDate(bindedData, layout.format);
+          if (bindedData !== undefined && bindedData !== null) {
+            let displayValue = bindedData;
+
+            if (layout.format) {
+              if (typeof displayValue === "number") {
+                displayValue = formatNumber(displayValue, layout.format);
+              } else if (new Date(displayValue).toString() !== "Invalid Date") {
+                displayValue = formatDate(displayValue, layout.format);
+              }
             }
-          }
 
-          item.properties.text = bindedData;
+            item.properties.text = String(displayValue);
+          }
         }
+
         this.element.appendChild(item.element);
         this.reportItems.push(item);
       } else if (layout.type === "image") {

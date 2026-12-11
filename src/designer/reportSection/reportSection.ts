@@ -1,3 +1,5 @@
+// TypeScript source file for Anka Report designer
+
 import ContextMenu from "../../components/contextMenu/contextMenu";
 import { MenuButton } from "../../components/menu/menu";
 import EventEmitter, { EventCallback } from "../../core/eventEmitter";
@@ -272,8 +274,6 @@ export default class ReportSection {
     });
     this.items.push(item);
 
-    this._onChange({ type: "add-item", item });
-
     return item;
   }
 
@@ -294,8 +294,6 @@ export default class ReportSection {
       this.elementContent.scrollLeft = 0;
     });
     this.items.push(item);
-
-    this._onChange({ type: "add-item", item });
 
     return item;
   }
@@ -477,9 +475,4 @@ export default class ReportSection {
 
       this.selectItem([item]);
     }
-  }
-
-  private _onSelect(args: SelectEventArgs) {
-    this._selectEventEmitter.emit(args);
-  }
-}
+    }

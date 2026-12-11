@@ -47,6 +47,15 @@ export default class Renderer {
         this.options.element.appendChild(contentSection.element);
         this.options.element.appendChild(contentSection.elementSections);
       });
+    } else if (!contentProperty) {
+      // No section binding — render content section once with root data
+      const contentSection = new Section(
+        this.options.layout.contentSection,
+        this.options.data,
+        [this.options.layout],
+      );
+      this.options.element.appendChild(contentSection.element);
+      this.options.element.appendChild(contentSection.elementSections);
     }
 
     this.options.element.appendChild(this.footerSection.element);
@@ -64,7 +73,7 @@ export default class Renderer {
 
   async exportToPdf(fileName: string) {
     const bytes = await exportToPdf(this.options.layout, this.options.data);
-    const blob = new Blob([bytes], { type: "application/pdf" });
+    const blob = new Blob([bytes.buffer || bytes], { type: "application/pdf" });
     const link = document.createElement("a");
     link.href = window.URL.createObjectURL(blob);
     link.download = fileName;

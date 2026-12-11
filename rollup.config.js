@@ -37,7 +37,7 @@ export default [
     plugins: [
       typescript(),
       commonjs(),
-      resolve({ browser: true }),
+      resolve({ browser: true, extensions: ['.ts', '.js'] }),
       json(),
       css({
         output: "ankareport.css",
